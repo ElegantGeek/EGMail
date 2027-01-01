@@ -1,0 +1,17 @@
+[package]
+name = "egmail-eglc"
+version = "0.1.0"
+edition = "2021"
+description = "EGLC JNI bridge for EGMail (Rust cdylib)"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+eglc = { path = "/home/user/eglc/SDK", features = ["panic-hook"] }
+jni = "0.21"
+serde_json = "1"
+
+[profile.release]
+opt-level = 3
+lto = false

@@ -1,0 +1,13 @@
+# Gradle / build
+.gradle/
+build/
+app/build/
+eglc-jni/target/
+*.iml
+.idea/
+
+# Local only (secrets, downloaded SDK zips, local maven mirrors)
+local.properties
+.dl/
+libs/
+.kotlin/

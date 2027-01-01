@@ -24,8 +24,8 @@ android {
         applicationId = "com.elegantgeek.egmail"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
         ndk {
             // EGM AAR 仅内置 arm64-v8a；EGLC JNI 同为 arm64-v8a
             abiFilters += listOf("arm64-v8a")

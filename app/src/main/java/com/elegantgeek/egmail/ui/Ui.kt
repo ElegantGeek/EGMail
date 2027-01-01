@@ -3,6 +3,8 @@ package com.elegantgeek.egmail.ui
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
+import android.provider.Settings
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -269,6 +271,30 @@ fun rememberCopyText(): (String, String) -> Unit {
             Toast.makeText(ctx, toast, Toast.LENGTH_SHORT).show()
         }
     }
+}
+
+/** 打开系统「实时通知 / 流体云」应用设置页（Android 16+ 优先，失败回落到应用通知设置）。 */
+fun openLiveSettings(ctx: Context) {
+    val opened = runCatching {
+        if (Build.VERSION.SDK_INT >= 36) {
+            val i = Intent(Settings.ACTION_APP_NOTIFICATION_PROMOTION_SETTINGS, Uri.parse("package:${ctx.packageName}"))
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            ctx.startActivity(i)
+            true
+        } else {
+            false
+        }
+    }.getOrDefault(false)
+    if (opened) return
+    val fallback = runCatching {
+        ctx.startActivity(
+            Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                .putExtra(Settings.EXTRA_APP_PACKAGE, ctx.packageName)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+        true
+    }.getOrDefault(false)
+    if (!fallback) Toast.makeText(ctx, "无法打开系统设置", Toast.LENGTH_SHORT).show()
 }
 
 fun openUrl(ctx: Context, url: String) {

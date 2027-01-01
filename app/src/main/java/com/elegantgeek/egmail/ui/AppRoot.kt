@@ -47,7 +47,7 @@ import top.yukonga.miuix.kmp.symbol.toImageVector
  * ]
  */
 @Composable
-fun EgMailRoot() {
+fun EgMailRoot(initialTab: Int = 0) {
     val prefs = AppGraph.prefs
     val initialZh = remember { prefs.language == "zh" }
     val deck = rememberEgPopupDeckState()
@@ -55,7 +55,7 @@ fun EgMailRoot() {
     var themeColorIndex by remember { mutableIntStateOf(prefs.themeColorIndex) }
     var zh by remember { mutableStateOf(initialZh) }
     Lang.zh = zh
-    var tab by remember { mutableIntStateOf(0) }
+    var tab by remember { mutableIntStateOf(initialTab.coerceIn(0, 2)) }
 
     val colorMode = when (colorModeName) {
         "light" -> EgColorMode.Light

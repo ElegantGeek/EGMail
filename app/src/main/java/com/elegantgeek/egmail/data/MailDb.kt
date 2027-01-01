@@ -244,21 +244,31 @@ class MailDb(context: Context) : SQLiteOpenHelper(context, "egmail.db", null, 1)
         put("fetched_at", m.fetchedAt)
     }
 
-    /** 写入或更新一批邮件（按 folder_id + uid 去重）；返回新增条数。 */
+    data class UpsertResult(val newCount: Int, val inserted: List<Message>)
+
+    /** 写入或更新一批邮件（按 folder_id + uid 去重）；返回新增条数与新增邮件（带本地 id）。 */
     @Synchronized
-    fun upsertMessages(list: List<Message>): Int {
+    fun upsertMessages(list: List<Message>): UpsertResult {
         val db = writableDatabase
-        var inserted = 0
+        val insertedList = ArrayList<Message>()
         for (m in list) {
             val cv = messageValues(m)
             val id = db.insertWithOnConflict("messages", null, cv, SQLiteDatabase.CONFLICT_IGNORE)
             if (id == -1L) {
                 db.update("messages", cv, "folder_id = ? AND uid = ?", arrayOf(m.folderId.toString(), m.uid.toString()))
             } else {
-                inserted++
+                insertedList += m.copy(id = id)
             }
         }
-        return inserted
+        return UpsertResult(insertedList.size, insertedList)
+    }
+
+    /** 某文件夹本地已同步的最大 UID（无记录返回 0）。 */
+    @Synchronized
+    fun maxUid(folderId: Long): Long {
+        readableDatabase.rawQuery("SELECT MAX(uid) FROM messages WHERE folder_id = ?", arrayOf(folderId.toString())).use { c ->
+            return if (c.moveToFirst() && !c.isNull(0)) c.getLong(0) else 0L
+        }
     }
 
     @Synchronized

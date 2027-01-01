@@ -59,6 +59,25 @@ class Prefs(context: Context) {
         get() = sp.getString("extra_code_keywords", "") ?: ""
         set(v) = sp.edit().putString("extra_code_keywords", v).apply()
 
+    // ── 实时提醒（流体云 / Live Updates）──
+    /** 后台常驻监测新邮件并推送验证码 / 验证链接实时通知（默认开启）。 */
+    var liveMonitorEnabled: Boolean
+        get() = sp.getBoolean("live_monitor_enabled", true)
+        set(v) = sp.edit().putBoolean("live_monitor_enabled", v).apply()
+
+    var notifPrompted: Boolean
+        get() = sp.getBoolean("notif_prompted", false)
+        set(v) = sp.edit().putBoolean("notif_prompted", v).apply()
+
+    fun monitorUid(accountId: Long): Long = sp.getLong("mon_uid_$accountId", -1L)
+    fun monitorUidValidity(accountId: Long): Long = sp.getLong("mon_uid_validity_$accountId", -1L)
+    fun setMonitorCursor(accountId: Long, uid: Long, validity: Long) {
+        sp.edit().putLong("mon_uid_$accountId", uid).putLong("mon_uid_validity_$accountId", validity).apply()
+    }
+    fun clearMonitorCursor(accountId: Long) {
+        sp.edit().remove("mon_uid_$accountId").remove("mon_uid_validity_$accountId").apply()
+    }
+
     // ── 同步 ──
     var syncIntervalMinutes: Int
         get() = sp.getInt("sync_interval_min", 15)

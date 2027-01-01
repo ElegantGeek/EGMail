@@ -258,6 +258,7 @@ fun AboutPage(nav: (SettingsRoute) -> Unit) {
                             tr("QQ / 网易 163·126 / Gmail（应用密码）/ 自定义 IMAP+SMTP", "QQ / NetEase 163·126 / Gmail (app password) / custom IMAP+SMTP"),
                             tr("统一收件箱 + 账号筛选 + 文件夹浏览 + 纯文本读信（不加载远程内容）", "Unified inbox + account filter + folders + plain-text reading (no remote content)"),
                             tr("本地规则识别验证码 / 验证链接，收件箱行内 chip 一键复制 / 打开", "On-device code / link detection with inline copy/open chips"),
+                            tr("实时验证提醒：后台监测新邮件，验证码 / 验证链接上岛（Android 16 Live Updates / 流体云），带一键复制 / 打开快捷按钮", "Live verification alerts: background mail monitoring shows codes / links as Android 16 Live Updates with one-tap actions"),
                             tr("EGM MCP 服务端：13 个工具，每个工具独立开关，Bearer 认证，默认 127.0.0.1:18990", "EGM MCP server: 13 tools, per-tool switches, Bearer auth, default 127.0.0.1:18990"),
                             tr("EGLC 日志：结构化记录、分段自动清理、查询与 JSONL 导出", "EGLC logs: structured records, auto-pruning, query and JSONL export"),
                             tr("无 Pro / 无内购 / 无闭源组件", "No Pro, no IAP, no closed-source components"),

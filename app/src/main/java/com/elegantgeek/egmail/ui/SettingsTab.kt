@@ -1,6 +1,11 @@
 package com.elegantgeek.egmail.ui
 
+import android.Manifest
+import android.os.Build
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -21,6 +26,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -28,12 +34,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.elegantgeek.egmail.BuildConfig
 import com.elegantgeek.egmail.core.AppGraph
 import com.elegantgeek.egmail.core.PasswordCrypto
 import com.elegantgeek.egmail.data.Account
 import com.elegantgeek.egmail.data.AccountColors
 import com.elegantgeek.egmail.eglc.EglcLevel
+import com.elegantgeek.egmail.live.LiveMonitor
+import com.elegantgeek.egmail.live.VerificationNotifier
 import com.elegantgeek.egmail.mail.MailClient
 import com.elegantgeek.egmail.mail.MailPresets
 import com.elegantgeek.egmail.mail.ProviderPreset
@@ -119,6 +129,32 @@ private fun SettingsMain(
     val version by AppGraph.dataVersion.collectAsState()
     val accounts = remember(version) { AppGraph.db.accounts() }
     val mcpState by AppGraph.mcp.state.collectAsState()
+    val liveState by LiveMonitor.state.collectAsState()
+    val ctx = LocalContext.current
+    var liveTick by remember { mutableIntStateOf(0) }
+    var liveEnabled by remember { mutableStateOf(AppGraph.prefs.liveMonitorEnabled) }
+    val notifGranted = remember(liveTick, version) { VerificationNotifier.hasNotificationPermission(ctx) }
+    val promotedAllowed = remember(liveTick, version) { VerificationNotifier.canPromote(ctx) }
+    val notifLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        if (granted) {
+            AppGraph.prefs.liveMonitorEnabled = true
+            liveEnabled = true
+            LiveMonitor.start(ctx)
+        } else {
+            Toast.makeText(ctx, tr("未授予通知权限，无法显示实时提醒", "Notification permission is required for live alerts"), Toast.LENGTH_SHORT).show()
+        }
+        liveTick++
+    }
+    fun enableLive() {
+        if (Build.VERSION.SDK_INT >= 33 && !VerificationNotifier.hasNotificationPermission(ctx)) {
+            notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            AppGraph.prefs.liveMonitorEnabled = true
+            liveEnabled = true
+            LiveMonitor.start(ctx)
+            liveTick++
+        }
+    }
 
     Column(Modifier.fillMaxSize().statusBarsPadding()) {
         PageHeader(tr("设置", "Settings"))
@@ -185,6 +221,66 @@ private fun SettingsMain(
                 }
             }
             item {
+                SectionCard(tr("实时提醒（流体云 / 上岛）", "Live alerts (Fluid Cloud / island)")) {
+                    SwitchRow(
+                        title = tr("实时验证码提醒", "Live verification alerts"),
+                        subtitle = tr("后台监测新邮件：验证码 / 验证链接直接上岛（Android 16 实时通知），带一键复制 / 打开按钮", "Monitors new mail in background and shows codes / links as Android 16 Live Updates with one-tap actions"),
+                        checked = liveEnabled,
+                        onCheckedChange = { checked ->
+                            if (checked) {
+                                enableLive()
+                            } else {
+                                AppGraph.prefs.liveMonitorEnabled = false
+                                liveEnabled = false
+                                LiveMonitor.stop(ctx)
+                                liveTick++
+                            }
+                        },
+                    )
+                    HorizontalLine()
+                    SettingRow(
+                        title = tr("监测状态", "Monitor status"),
+                        subtitle = if (liveState.running) {
+                            tr("运行中 · ${liveState.accounts} 个账号", "Running · ${liveState.accounts} account(s)")
+                        } else {
+                            tr("未运行（需通知权限并保持应用可用）", "Stopped (needs notification permission)")
+                        },
+                    )
+                    HorizontalLine()
+                    SettingRow(
+                        title = tr("通知权限", "Notification permission"),
+                        subtitle = if (notifGranted) tr("已授权", "Granted") else tr("未授权，点击授权后才会显示实时提醒", "Not granted — tap to allow live alerts"),
+                        trailingText = if (notifGranted) tr("已开启", "On") else tr("去授权", "Allow"),
+                        onClick = if (!notifGranted) {
+                            { if (Build.VERSION.SDK_INT >= 33) notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) else enableLive() }
+                        } else null,
+                    )
+                    HorizontalLine()
+                    SettingRow(
+                        title = tr("系统实时通知 / 流体云设置", "System Live Updates / Fluid Cloud settings"),
+                        subtitle = if (Build.VERSION.SDK_INT >= 36) {
+                            if (promotedAllowed) tr("系统已允许实时通知，会以状态栏胶囊 / 流体云展示", "Allowed — shown as status bar chip / Live Update")
+                            else tr("系统尚未允许实时通知，点此开启后再测试", "Not allowed yet — tap to enable before testing")
+                        } else {
+                            tr("当前系统低于 Android 16，将使用普通高优先级通知", "Below Android 16 — falls back to a high-priority notification")
+                        },
+                        onClick = { openLiveSettings(ctx) },
+                    )
+                    HorizontalLine()
+                    SettingRow(
+                        title = tr("发送测试验证码提醒", "Send test code alert"),
+                        subtitle = tr("验证码 482913，带「复制验证码」快捷按钮", "Code 482913 with a Copy code action"),
+                        onClick = { VerificationNotifier.postTest(ctx, "code") },
+                    )
+                    HorizontalLine()
+                    SettingRow(
+                        title = tr("发送测试验证链接提醒", "Send test link alert"),
+                        subtitle = tr("模拟验证链接邮件，带「打开链接」快捷按钮", "Mock verification link with an Open link action"),
+                        onClick = { VerificationNotifier.postTest(ctx, "link") },
+                    )
+                }
+            }
+            item {
                 SectionCard(tr("服务", "Services")) {
                     SettingRow(
                         title = "MCP " + tr("服务", "server"),
@@ -204,7 +300,7 @@ private fun SettingsMain(
                 SectionCard(tr("关于", "About")) {
                     SettingRow(
                         title = "EGMail",
-                        subtitle = tr("版本", "Version") + " 0.1.0 · GPL-3.0 · " + tr("开源无付费", "open source, no paywall"),
+                        subtitle = tr("版本", "Version") + " " + BuildConfig.VERSION_NAME + " · GPL-3.0 · " + tr("开源无付费", "open source, no paywall"),
                         onClick = { nav(SettingsRoute.About) },
                     )
                 }

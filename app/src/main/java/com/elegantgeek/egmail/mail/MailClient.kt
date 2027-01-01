@@ -39,7 +39,7 @@ object MailClient {
         put("mail.imaps.timeout", "20000")
     }
 
-    private fun openStore(account: Account, password: String): javax.mail.Store {
+    internal fun openStore(account: Account, password: String): javax.mail.Store {
         val sec = account.imapSecurity
         val protocol = if (sec == MailPresets.SEC_SSL) "imaps" else "imap"
         val p = baseProps()

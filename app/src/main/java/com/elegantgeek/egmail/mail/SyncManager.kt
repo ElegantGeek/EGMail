@@ -6,6 +6,7 @@ import com.elegantgeek.egmail.data.Folder
 import com.elegantgeek.egmail.data.FolderRole
 import com.elegantgeek.egmail.data.Message
 import com.elegantgeek.egmail.eglc.EglcLevel
+import com.elegantgeek.egmail.live.VerificationNotifier
 import com.elegantgeek.egmail.verify.VerificationEngine
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -153,16 +154,23 @@ class SyncManager(private val app: AppGraph) {
                 fetchedAt = now,
             )
         }
-        val inserted = app.db.upsertMessages(messages)
+        val upserted = app.db.upsertMessages(messages)
         app.log(
             EglcLevel.Debug, "verify", "verification scan finished",
             JSONObject()
                 .put("accountId", acc.id)
                 .put("fetched", messages.size)
+                .put("new", upserted.newCount)
                 .put("withCode", messages.count { it.verificationCode.isNotBlank() })
                 .put("withLinks", messages.count { it.links.isNotEmpty() })
                 .toString(),
         )
-        return AccountSyncResult(newCount = inserted, fetched = messages.size)
+        // 新同步到的近期验证邮件也推实时提醒（后台监测可能未运行时的兜底；旧邮件由 isRecent 过滤）
+        for (m in upserted.inserted) {
+            if (m.hasVerification) {
+                runCatching { VerificationNotifier.notifyMessage(app.appContext, acc, m, requireRecent = true) }
+            }
+        }
+        return AccountSyncResult(newCount = upserted.newCount, fetched = messages.size)
     }
 }

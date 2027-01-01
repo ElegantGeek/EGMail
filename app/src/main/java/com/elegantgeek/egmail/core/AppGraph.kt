@@ -8,6 +8,7 @@ import com.elegantgeek.egmail.data.Account
 import com.elegantgeek.egmail.data.MailDb
 import com.elegantgeek.egmail.eglc.EgLogStore
 import com.elegantgeek.egmail.eglc.EglcLevel
+import com.elegantgeek.egmail.live.VerificationNotifier
 import com.elegantgeek.egmail.mail.SyncManager
 import com.elegantgeek.egmail.mail.SyncWorker
 import com.elegantgeek.egmail.mcp.McpRuntime
@@ -55,6 +56,7 @@ object AppGraph {
         logStore = store
         sync = SyncManager(this)
         mcp = McpRuntime(this)
+        VerificationNotifier.ensureChannels(appContext)
         log(EglcLevel.Info, "app", "EGMail started", JSONObject().put("eglc", EgLogStore.version).toString())
         scheduleSync(prefs.syncIntervalMinutes)
         mcp.autoStart()

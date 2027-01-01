@@ -62,7 +62,7 @@ object MailClient {
         // 网易（163/126）要求客户端发送 IMAP ID 命令，否则报 Unsafe Login；QQ 等也兼容
         runCatching {
             val idMethod = store.javaClass.getMethod("id", Map::class.java)
-            idMethod.invoke(store, mapOf("name" to "EGMail", "version" to "0.1.0", "vendor" to "ElegantGeek"))
+            idMethod.invoke(store, mapOf("name" to "EGMail", "version" to com.elegantgeek.egmail.BuildConfig.VERSION_NAME, "vendor" to "ElegantGeek"))
         }
         return store
     }

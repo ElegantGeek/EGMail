@@ -2,7 +2,7 @@
 
 自研开源安卓多账号邮件客户端。界面用 EGUI（Miuix 风格），内嵌 EGM MCP 服务端，日志走 EGLC；收件箱行内显示**验证码 chip（一键复制）**与**验证链接 chip（一键跳转）**。不内置 AI，AI 通过 MCP 接入；无付费门控、无闭源组件；许可证 GPL-3.0。
 
-- 当前版本：v0.1.0（M0–M6 一次落地：账号 / 同步 / 读信 / 写信 / 验证码识别 / MCP / 日志 / 设置）
+- 当前版本：v0.1.1（修复 Release R8 裁剪 JavaMail Provider 导致连接测试报 `imaps / smtp` 的问题）
 - 开发文档：[docs/开发文档.md](docs/开发文档.md)
 - 许可证：GPL-3.0（见 [LICENSE](LICENSE)）
 

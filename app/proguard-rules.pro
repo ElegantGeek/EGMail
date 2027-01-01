@@ -8,3 +8,11 @@
 -keep class androidx.work.impl.WorkDatabase_Impl { *; }
 -keep class androidx.work.** { *; }
 -keep class * extends androidx.startup.Initializer { *; }
+
+# JavaMail：Provider 类名写在 META-INF/javamail.default.providers 里靠反射加载，R8 不能改名/裁剪
+-keep class javax.mail.** { *; }
+-keep class javax.activation.** { *; }
+-keep class com.sun.mail.** { *; }
+-keep class * implements javax.mail.Provider { *; }
+-keep class * implements javax.activation.DataContentHandler { *; }
+-keepattributes *Annotation*, Signature, InnerClasses, EnclosingMethod, MethodParameters

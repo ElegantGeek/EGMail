@@ -409,7 +409,10 @@ private fun AccountEditPage(accountId: Long?, deck: EgPopupDeckState, nav: (Sett
                         val r = withContext(Dispatchers.IO) { runCatching { MailClient.testConnection(acc, pwd) } }
                         busy = false
                         result = r.fold(
-                            onSuccess = { tr("✓ ", "✓ ") + it.detail.replace("\n", "；") },
+                            onSuccess = { res ->
+                                val mark = if (res.imapOk && res.smtpOk) tr("✓ ", "✓ ") else tr("✗ ", "✗ ")
+                                mark + res.detail.replace("\n", "；")
+                            },
                             onFailure = { t -> tr("✗ 测试失败：", "✗ Failed: ") + (t.message ?: t.javaClass.simpleName) },
                         )
                     }
